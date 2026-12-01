@@ -8,18 +8,7 @@
 
 - **Production URL (Vercel):** https://growthflow-demand-generation.vercel.app
   *(Note: Vercel Deployment Protection / Vercel Authentication is enabled on the project team `jainyadul-2706s-projects`.)*
-- **GitHub Repository:** Not yet pushed — `gh` CLI is not installed/authenticated in this environment, and `https://github.com/Yadul12/growthflow-demand-generation.git` does not exist yet. Local Git branch `main` is initialized and committed with all source code, migrations, and n8n workflows.
-
-To publish the public GitHub repository from your machine:
-
-```bash
-# Option 1: Using GitHub CLI (after installing & authenticating `gh auth login`)
-gh repo create growthflow-demand-generation --public --source=. --remote=origin --push
-
-# Option 2: After creating an empty public repo named `growthflow-demand-generation` on GitHub
-git remote add origin https://github.com/Yadul12/growthflow-demand-generation.git
-git push -u origin main
-```
+- **GitHub Repository (Public):** https://github.com/Yadul12/growthflow-demand-generation
 
 ---
 
