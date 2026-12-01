@@ -6,8 +6,20 @@
 
 ## Live Deployment & Repository
 
-- **Production URL (Vercel):** _Pending deployment verification_
-- **GitHub Repository:** _See deployment status in project notes_
+- **Production URL (Vercel):** https://growthflow-demand-generation.vercel.app
+  *(Note: Vercel Deployment Protection / Vercel Authentication is enabled on the project team `jainyadul-2706s-projects`.)*
+- **GitHub Repository:** Not yet pushed — `gh` CLI is not installed/authenticated in this environment, and `https://github.com/Yadul12/growthflow-demand-generation.git` does not exist yet. Local Git branch `main` is initialized and committed with all source code, migrations, and n8n workflows.
+
+To publish the public GitHub repository from your machine:
+
+```bash
+# Option 1: Using GitHub CLI (after installing & authenticating `gh auth login`)
+gh repo create growthflow-demand-generation --public --source=. --remote=origin --push
+
+# Option 2: After creating an empty public repo named `growthflow-demand-generation` on GitHub
+git remote add origin https://github.com/Yadul12/growthflow-demand-generation.git
+git push -u origin main
+```
 
 ---
 
@@ -67,11 +79,14 @@ Import any JSON file in `n8n/workflows/` into your n8n instance, set the `GROWTH
 
 ---
 
-## Verification Commands
+## Verification Commands & Observed Test Evidence
 
 ```bash
-npm run typecheck
-npm run lint
-npm test
-npm run build
+npm run typecheck   # tsc --noEmit -> Passed (0 errors)
+npm run lint        # next lint -> Passed (0 warnings or errors)
+npm test            # vitest run -> Passed (4 test files, 12/12 tests)
+npm run build       # next build -> Passed (30/30 routes compiled)
 ```
+
+- **Local Production Smoke Test (`next start -p 3055`):** Verified `HTTP 200` on `/`, `/landing`, `/gtm`, `/crm`, `/analytics`, `/api/bootstrap`, `/api/automations/workflows`, `/api/reports/export?type=funnel`; verified `POST /api/leads` lead creation + `HTTP 409` duplicate email rejection, `POST /api/qualification/score`, `POST /api/automations/trigger`, `POST /api/content/generate`, and `POST /api/email/send` (`opted_in` allowed vs `opted_out` `HTTP 403` blocked).
+- **Live Vercel Production Verification (`vercel curl` against `https://growthflow-demand-generation.vercel.app`):** Verified `HTTP 200 OK` on `/`, `/landing`, `/gtm`, `/crm`, `/analytics`, `/api/bootstrap`, `/api/automations/workflows`, and `POST /api/leads` returning `fitScore: 81` (`isMql: true`, `crmStage: "Sales Qualified"`) with simulated Workflows A & B logged.
