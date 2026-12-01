@@ -1,0 +1,115 @@
+{
+  "name": "GrowthFlow AI — Workflow A: New Lead Capture",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "growthflow-lead-capture",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a101-webhook",
+      "name": "Receive New Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ Boolean($json.body.workEmail && $json.body.company && $json.body.name) }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "a102-validate",
+      "name": "Validate Required Fields",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.GROWTHFLOW_API_URL + '/api/leads?email=' + encodeURIComponent($json.body.workEmail) }}"
+      },
+      "id": "a103-check-dup",
+      "name": "Check Duplicate Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 240]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ Boolean($json.duplicate) }}",
+              "value2": false
+            }
+          ]
+        }
+      },
+      "id": "a104-dup-branch",
+      "name": "Is New Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [900, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.GROWTHFLOW_API_URL + '/api/leads' }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "company", "value": "={{ $node['Receive New Lead Webhook'].json.body.company }}" },
+            { "name": "workEmail", "value": "={{ $node['Receive New Lead Webhook'].json.body.workEmail }}" },
+            { "name": "name", "value": "={{ $node['Receive New Lead Webhook'].json.body.name }}" },
+            { "name": "designation", "value": "={{ $node['Receive New Lead Webhook'].json.body.designation }}" },
+            { "name": "industry", "value": "={{ $node['Receive New Lead Webhook'].json.body.industry }}" }
+          ]
+        }
+      },
+      "id": "a105-create-score",
+      "name": "Create Lead & Calculate Initial Score",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1140, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'captured', leadId: $json.lead?.id, fitScore: $json.lead?.fitScore } }}"
+      },
+      "id": "a106-respond",
+      "name": "Respond & Log Activity",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1380, 180]
+    }
+  ],
+  "connections": {
+    "Receive New Lead Webhook": {
+      "main": [[{ "node": "Validate Required Fields", "type": "main", "index": 0 }]]
+    },
+    "Validate Required Fields": {
+      "main": [[{ "node": "Check Duplicate Email", "type": "main", "index": 0 }]]
+    },
+    "Check Duplicate Email": {
+      "main": [[{ "node": "Is New Lead?", "type": "main", "index": 0 }]]
+    },
+    "Is New Lead?": {
+      "main": [[{ "node": "Create Lead & Calculate Initial Score", "type": "main", "index": 0 }]]
+    },
+    "Create Lead & Calculate Initial Score": {
+      "main": [[{ "node": "Respond & Log Activity", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["GrowthFlow AI", "Lead Capture"]
+}

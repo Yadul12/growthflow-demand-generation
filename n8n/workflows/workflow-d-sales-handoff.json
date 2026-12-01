@@ -1,0 +1,72 @@
+{
+  "name": "GrowthFlow AI — Workflow D: Sales Handoff",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "growthflow-sales-handoff",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d101-webhook",
+      "name": "Trigger Qualification Threshold Met",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || {};\nconst role = (body.designation || '').toLowerCase();\nconst owner = role.includes('cio') || role.includes('cto') ? 'Siddharth Bose (Solutions Architect)' : 'Vikram Rao (Enterprise AE)';\nreturn [{ json: { ...body, assignedOwner: owner } }];"
+      },
+      "id": "d102-assign",
+      "name": "Assign Account Owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.GROWTHFLOW_API_URL + '/api/leads/' + $json.leadId }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "crmStage", "value": "Sales Qualified" },
+            { "name": "owner", "value": "={{ $json.assignedOwner }}" },
+            { "name": "triggerHandoff", "value": true }
+          ]
+        }
+      },
+      "id": "d103-crm-update",
+      "name": "Update CRM & Record Handoff",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'handoff_completed', assignedOwner: $node['Assign Account Owner'].json.assignedOwner } }}"
+      },
+      "id": "d104-respond",
+      "name": "Notify Sales Owner & Confirm",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Trigger Qualification Threshold Met": {
+      "main": [[{ "node": "Assign Account Owner", "type": "main", "index": 0 }]]
+    },
+    "Assign Account Owner": {
+      "main": [[{ "node": "Update CRM & Record Handoff", "type": "main", "index": 0 }]]
+    },
+    "Update CRM & Record Handoff": {
+      "main": [[{ "node": "Notify Sales Owner & Confirm", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["GrowthFlow AI", "Sales Handoff"]
+}

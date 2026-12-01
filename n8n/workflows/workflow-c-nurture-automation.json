@@ -1,0 +1,93 @@
+{
+  "name": "GrowthFlow AI — Workflow C: Nurture Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "growthflow-nurture-automation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c101-webhook",
+      "name": "Trigger Non-SQL Nurture",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.consentStatus }}",
+              "operation": "equals",
+              "value2": "opted_in"
+            }
+          ]
+        }
+      },
+      "id": "c102-consent",
+      "name": "Verify Opt-In Consent",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const role = ($json.body.designation || '').toLowerCase();\nconst templateId = role.includes('cio') || role.includes('cto') ? 'tpl-nurture-2' : 'tpl-nurture-1';\nreturn [{ json: { ...$json.body, selectedTemplateId: templateId } }];"
+      },
+      "id": "c103-template",
+      "name": "Select Approved Email Template",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.GROWTHFLOW_API_URL + '/api/email/send' }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "templateId", "value": "={{ $json.selectedTemplateId }}" },
+            { "name": "leadId", "value": "={{ $json.leadId }}" },
+            { "name": "deliveryMode", "value": "preview" }
+          ]
+        }
+      },
+      "id": "c104-send-preview",
+      "name": "Prepare Approved Email & Log Activity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [920, 240]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'nurture_scheduled', templateId: $node['Select Approved Email Template'].json.selectedTemplateId } }}"
+      },
+      "id": "c105-respond",
+      "name": "Respond Nurture Scheduled",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1160, 240]
+    }
+  ],
+  "connections": {
+    "Trigger Non-SQL Nurture": {
+      "main": [[{ "node": "Verify Opt-In Consent", "type": "main", "index": 0 }]]
+    },
+    "Verify Opt-In Consent": {
+      "main": [[{ "node": "Select Approved Email Template", "type": "main", "index": 0 }]]
+    },
+    "Select Approved Email Template": {
+      "main": [[{ "node": "Prepare Approved Email & Log Activity", "type": "main", "index": 0 }]]
+    },
+    "Prepare Approved Email & Log Activity": {
+      "main": [[{ "node": "Respond Nurture Scheduled", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["GrowthFlow AI", "Nurture"]
+}

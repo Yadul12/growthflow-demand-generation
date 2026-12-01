@@ -1,0 +1,93 @@
+{
+  "name": "GrowthFlow AI — Workflow B: Lead Qualification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "growthflow-lead-qualification",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b101-webhook",
+      "name": "Trigger on New Lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize strictly supplied company attributes without fabricating external facts\nconst lead = $input.first().json.body || {};\nreturn [{ json: { ...lead, normalizedIndustry: (lead.industry || '').trim(), normalizedRole: (lead.designation || '').trim() } }];"
+      },
+      "id": "b102-enrich",
+      "name": "Enrich Supplied Company Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.GROWTHFLOW_API_URL + '/api/qualification/score' }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "leadId", "value": "={{ $json.leadId }}" }
+          ]
+        }
+      },
+      "id": "b103-score",
+      "name": "Apply ICP Scoring",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ Boolean($json.qualification?.isMql) }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "b104-classify",
+      "name": "Classify MQL vs Non-MQL",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'qualified', isMql: $json.qualification?.isMql, fitScore: $json.qualification?.fitScore, reasoning: $json.qualification?.reasoning } }}"
+      },
+      "id": "b105-respond",
+      "name": "Record Qualification Reasoning",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1180, 300]
+    }
+  ],
+  "connections": {
+    "Trigger on New Lead": {
+      "main": [[{ "node": "Enrich Supplied Company Info", "type": "main", "index": 0 }]]
+    },
+    "Enrich Supplied Company Info": {
+      "main": [[{ "node": "Apply ICP Scoring", "type": "main", "index": 0 }]]
+    },
+    "Apply ICP Scoring": {
+      "main": [[{ "node": "Classify MQL vs Non-MQL", "type": "main", "index": 0 }]]
+    },
+    "Classify MQL vs Non-MQL": {
+      "main": [
+        [{ "node": "Record Qualification Reasoning", "type": "main", "index": 0 }],
+        [{ "node": "Record Qualification Reasoning", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["GrowthFlow AI", "Qualification"]
+}
